@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreeFireTh Bot</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 500px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            z-index: 10;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-top: 0;
+            font-size: 2rem;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            background: linear-gradient(to right, #ff9966, #ff5858);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .coordinates {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .coordinate-item {
+            margin: 10px 0;
+            font-size: 1.2rem;
+        }
+        
+        .coordinate-value {
+            font-weight: bold;
+            color: #4caf50;
+        }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        label {
+            font-weight: bold;
+            color: #ff9966;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ff9966;
+            cursor: pointer;
+        }
+        
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(to right, #ff9966, #ff5858);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .status.active {
+            color: #4caf50;
+        }
+        
+        .status.inactive {
+            color: #f44336;
+        }
+        
+        .visualizer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.2); opacity: 0.3; }
+            100% { transform: scale(1); opacity: 0.7; }
+        }
+        
+        .pulse {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            animation: pulse 0.5s infinite;
+            pointer-events: none;
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        
+        .highlight {
+            color: #ff9966;
+            font-weight: bold;
+        }
+        
+        .permission-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .permission-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 10px 0;
+        }
+        
+        .permission-list li::before {
+            content: "✓ ";
+            color: #4caf50;
+        }
+    </style>
+</head>
+<body>
+    <div class="visualizer" id="visualizer"></div>
+    
+    <div class="container">
+        <h1>FreeFireTh Bot</h1>
+        
+        <div class="coordinates">
+            <div class="coordinate-item">X: <span class="coordinate-value" id="x-coord">2129.1</span></div>
+            <div class="coordinate-item">Y: <span class="coordinate-value" id="y-coord">643.2</span></div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="tickrate">Tick Rate: <span id="tickrate-value">100</span> Hz</label>
+                <input type="range" id="tickrate" min="50" max="200" value="100">
+            </div>
+            
+            <div class="control-group">
+                <label for="delay">Firing Delay: <span id="delay-value">0</span> ms</label>
+                <input type="range" id="delay" min="0" max="100" value="0">
+            </div>
+            
+            <button id="toggle-btn">Enable Bot</button>
+        </div>
+        
+        <div class="status inactive" id="status">
+            Bot is currently inactive
+        </div>
+        
+        <div class="instructions">
+            <p><span class="highlight">Instructions:</span></p>
+            <ul>
+                <li>Press the <span class="highlight">Enable Bot</span> button to activate the bot</li>
+                <li>Adjust tick rate and firing delay using sliders</li>
+                <li>Bot will automatically aim at coordinates (2129.1, 643.2)</li>
+                <li>Firing will occur at maximum speed without delay</li>
+            </ul>
+        </div>
+        
+        <div class="permission-section">
+            <h3>Required Permissions</h3>
+            <ul class="permission-list">
+                <li>ACCESS_FINE_LOCATION</li>
+                <li>ACCESS_NETWORK_STATE</li>
+                <li>INTERNET</li>
+                <li>VIBRATE</li>
+                <li>SYSTEM_ALERT_WINDOW</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const xCoord = document.getElementById('x-coord');
+        const yCoord = document.getElementById('y-coord');
+        const tickrateSlider = document.getElementById('tickrate');
+        const tickrateValue = document.getElementById('tickrate-value');
+        const delaySlider = document.getElementById('delay');
+        const delayValue = document.getElementById('delay-value');
+        const toggleBtn = document.getElementById('toggle-btn');
+        const statusEl = document.getElementById('status');
+        const visualizer = document.getElementById('visualizer');
+        
+        // Bot state
+        let isActive = false;
+        let botInterval;
+        let currentTickRate = 100;
+        let currentDelay = 0;
+        
+        // Create visualizer circles
+        function createVisualizer() {
+            for (let i = 0; i < 20; i++) {
+                const circle = document.createElement('div');
+                circle.className = 'circle';
+                circle.style.width = `${Math.random() * 100 + 20}px`;
+                circle.style.height = circle.style.width;
+                circle.style.left = `${Math.random() * 100}%`;
+                circle.style.top = `${Math.random() * 100}%`;
+                circle.style.animationDuration = `${Math.random() * 5 + 3}s`;
+                circle.style.animationDelay = `${Math.random() * 2}s`;
+                visualizer.appendChild(circle);
+            }
+        }
+        
+        // Create pulse effect on click
+        function createPulse(x, y) {
+            const pulse = document.createElement('div');
+            pulse.className = 'pulse';
+            pulse.style.width = '50px';
+            pulse.style.height = '50px';
+            pulse.style.left = `${x - 25}px`;
+            pulse.style.top = `${y - 25}px`;
+            document.body.appendChild(pulse);
+            
+            setTimeout(() => {
+                pulse.remove();
+            }, 500);
+        }
+        
+        // Update coordinate display
+        function updateCoordinates() {
+            xCoord.textContent = '2129.1';
+            yCoord.textContent = '643.2';
+        }
+        
+        // Handle tick rate change
+        tickrateSlider.addEventListener('input', () => {
+            currentTickRate = parseInt(tickrateSlider.value);
+            tickrateValue.textContent = currentTickRate;
+            
+            if (isActive) {
+                clearInterval(botInterval);
+                startBot();
+            }
+        });
+        
+        // Handle delay change
+        delaySlider.addEventListener('input', () => {
+            currentDelay = parseInt(delaySlider.value);
+            delayValue.textContent = currentDelay;
+            
+            if (isActive) {
+                clearInterval(botInterval);
+                startBot();
+            }
+        });
+        
+        // Toggle bot state
+        toggleBtn.addEventListener('click', () => {
+            isActive = !isActive;
+            
+            if (isActive) {
+                startBot();
+                statusEl.textContent = 'Bot is active';
+                statusEl.className = 'status active';
+                toggleBtn.textContent = 'Disable Bot';
+            } else {
+                clearInterval(botInterval);
+                statusEl.textContent = 'Bot is inactive';
+                statusEl.className = 'status inactive';
+                toggleBtn.textContent = 'Enable Bot';
+            }
+        });
+        
+        // Start the bot
+        function startBot() {
+            // Clear any existing interval
+            clearInterval(botInterval);
+            
+            // Set up the main bot loop
+            botInterval = setInterval(() => {
+                // Aim at fixed coordinates
+                const x = 2129.1;
+                const y = 643.2;
+                
+                // Simulate touch/mouse click
+                simulateTouch(x, y);
+                
+                // Add visual feedback
+                createPulse(x, y);
+            }, 1000 / currentTickRate);
+        }
+        
+        // Simulate touch/mouse click
+        function simulateTouch(x, y) {
+            // Create a custom event
+            const touchEvent = new CustomEvent('tap', {
+                detail: {
+                    x: x,
+                    y: y
+                },
+                bubbles: true
+            });
+            
+            // Dispatch event to document
+            document.dispatchEvent(touchEvent);
+            
+            // For mobile devices, we might need to handle this differently
+            // This is a simplified simulation
+            console.log(`Tapped at (${x}, ${y})`);
+        }
+        
+        // Initialize the page
+        window.addEventListener('load', () => {
+            updateCoordinates();
+            createVisualizer();
+            
+            // Add event listener for taps
+            document.addEventListener('tap', (e) => {
+                console.log(`Received tap at (${e.detail.x}, ${e.detail.y})`);
+            });
+            
+            // Add touch events for mobile devices
+            document.addEventListener('touchstart', (e) => {
+                const rect = e.target.getBoundingClientRect();
+                const x = e.touches[0].clientX - rect.left;
+                const y = e.touches[0].clientY - rect.top;
+                
+                // Only process if it's the main canvas or game area
+                if (e.target.classList.contains('game-area') || 
+                    e.target.id === 'game-canvas' || 
+                    e.target.closest('.game-area')) {
+                    
+                    // Create a simulated tap event
+                    const tapEvent = new CustomEvent('tap', {
+                        detail: { x, y },
+                        bubbles: true
+                    });
+                    
+                    document.dispatchEvent(tapEvent);
+                    createPulse(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
